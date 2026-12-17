@@ -107,6 +107,10 @@ A few notes on the shape:
   student's hours used and hours remaining live, so there is no counter to keep in sync.
 - **`earnings` has one row per lesson** (`lesson_id` is unique), which is what makes
   paying a tutor twice impossible.
+- **`lessons.status` is only `scheduled` or `cancelled`.** There is no `ended` value and
+  no job that sets one. Whether a lesson has finished is derived by comparing its end
+  time to the current time, both in `enrollment_balances` and, for the status label the
+  screens show, in `lib/lessons.ts`.
 - **Class cover images live in Supabase Storage**, in a `class-images` bucket. The class
   row only keeps the public URL. The bucket is readable by anyone but writable only by
   admins, enforced by a storage policy.

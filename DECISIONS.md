@@ -32,6 +32,27 @@ could drift out of sync.
 The reason for counting only lessons after payment is fairness: a student should not
 lose package hours for lessons that happened before their payment arrived.
 
+A lesson that is still in the future does not reduce the balance. Hours are only spent
+once the teaching has actually happened. This matters when a lesson is cancelled: the
+student keeps those hours, because nothing was ever deducted for a lesson that had not
+taken place yet.
+
+The stored lesson status is only `scheduled` or `cancelled`. There is no `ended` value,
+and nothing rewrites a lesson's status when its end time passes. The database records
+only the decision a person actually made, which is whether the lesson was cancelled.
+Whether a lesson has finished is a question about the clock, so it is answered by
+comparing the end time to the current time.
+
+This has one consequence worth naming. A lesson that has already taken place is still
+stored as `scheduled`, while the hours calculation already counts it as used. Showing
+the stored status as-is would label a lesson that finished in the morning "Scheduled",
+sitting next to a balance that has already gone down, which reads as a bug. The screens
+therefore display "Completed" once a lesson's end time has passed (`lib/lessons.ts`).
+This is a label only. Nothing is written back to the database.
+
+The student screen also shows hours bought, hours used, and hours left side by side, so
+the subtraction is visible rather than something to be worked out.
+
 ### 2. What happens to already-paid students when a class changes
 
 All class changes go through one admin-only function, `update_class`, which applies them
