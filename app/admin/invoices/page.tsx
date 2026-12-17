@@ -87,9 +87,10 @@ export default async function AdminInvoicesPage() {
                             <input type="hidden" name="invoice_id" value={inv.id} />
                             <button
                               type="submit"
-                              className="rounded-card border border-cloud px-3 py-1 text-xs font-medium text-muted hover:bg-cloud/40"
+                              title="Paid by mistake? Put this invoice back to unpaid."
+                              className="rounded-card border border-cloud px-3 py-1 text-xs font-medium text-muted transition-colors hover:border-destructive/40 hover:bg-destructive/5 hover:text-destructive"
                             >
-                              Undo
+                              Mark unpaid
                             </button>
                           </form>
                         )}
