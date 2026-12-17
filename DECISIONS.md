@@ -1,0 +1,173 @@
+# Decisions
+
+This file explains the choices I made while building the app. It covers the open
+decisions from the brief, a few other choices worth explaining, the improvements I
+added, and what I would build next. For each rule, I point to the exact place in the
+database where it is enforced, so the explanation can be checked against the code.
+
+---
+
+## Part 1 — The open decisions
+
+### 1. How the invoice is calculated, and how hours are counted
+
+The invoice amount is `hours_purchased × student_rate`. A student buys one package of
+hours per class and is charged for it up front. This is the simplest and clearest way
+to bill for a package.
+
+The rate is saved onto the enrollment at the moment of purchase
+(`enrollments.student_rate_snapshot`, set by `enroll_in_class`). Because the price is
+frozen at that point, changing the class rate later never re-bills someone who already
+paid.
+
+Hours are counted as "used" only after a lesson has actually ended, and only for lessons
+that happen after the student paid. The `enrollment_balances` view counts a lesson when
+it is `scheduled`, its end time has passed, the invoice is paid, and the lesson ended
+after the payment date. A cancelled lesson is never counted.
+
+`hours_remaining` is calculated live (`hours_purchased − hours_used`) instead of being
+stored. This means the number is always correct and there is no separate counter that
+could drift out of sync.
+
+The reason for counting only lessons after payment is fairness: a student should not
+lose package hours for lessons that happened before their payment arrived.
+
+### 2. What happens to already-paid students when a class changes
+
+All class changes go through one admin-only function, `update_class`, which applies them
+together so the data stays consistent.
+
+- **Rate change:** does not affect anyone already enrolled, because their price was
+  frozen at purchase. Only new enrollments use the new rate. The edit screen says this
+  clearly so the admin knows what to expect.
+- **Capacity change:** can be raised at any time, but cannot be set below the number of
+  students already enrolled. `update_class` rejects that, so no enrolled student is ever
+  pushed out.
+- **Tutor change:** allowed. New lessons go to the new tutor, and earnings already
+  recorded for past lessons are left exactly as they were.
+
+### 3. What happens when a student runs out of hours, or a lesson is cancelled
+
+A cancelled lesson is marked as `cancelled`. It uses up no student hours and pays the
+tutor nothing, because earnings only ever come from logbook entries, and an entry can
+only be written for a lesson that has already ended.
+
+For running out of hours, the remaining balance is shown everywhere the student and
+admin look. At the moment this is a warning number, not a hard limit: the app does not
+yet stop new lessons from being scheduled once the hours are used up, so the balance can
+go negative. I chose to keep this informational for a one-day build and list the hard
+limit under "What I'd build next", rather than claim a limit that is not really there.
+
+### 4. What happens when the admin finds a problem in a submitted logbook
+
+A logbook moves through three states: `draft`, `submitted`, and `approved`, with one way
+back from `submitted` to `draft`.
+
+- If something is wrong, the admin can send the logbook back to `draft`
+  (`reject_logbook`). The tutor fixes it and submits again.
+- Approving a logbook (`approve_logbook`) is the only step that locks it as read-only
+  and pays the tutor. The lock is enforced by a database trigger.
+- A logbook can only be approved from `submitted`, and only sent back from `submitted`.
+  Because of this, there is no way to pay a tutor twice or to edit a logbook after it is
+  approved.
+
+### 5. How an invoice becomes Paid, and whether it can be undone
+
+Payment is simulated; there is no real payment gateway. A student can pay their own
+invoice, and an admin can pay any invoice. Both go through one function, `pay_invoice`,
+which checks who is calling and records who paid and when.
+
+Undoing a payment is admin-only (`mark_invoice_unpaid`), so a mistaken payment can be
+corrected but a student cannot un-pay their way back out. A database rule keeps the paid
+status and the payment date in step, so an invoice can never be left half-paid.
+
+---
+
+## Part 2 — Other choices worth explaining
+
+### Tutors never see any rate — blocked in the database, not just hidden in the screen
+
+This is the choice I thought about most. Database access rules work row by row, not
+column by column, so I put the sensitive money in its own table, `class_rates`, which
+only the admin can read. The main `classes` table has no rates in it, so tutors and
+paying students can still read a class for ownership checks without ever seeing a price.
+
+Because of this:
+
+- A tutor reading `class_rates` gets nothing back.
+- A tutor reading `enrollments` (which holds the frozen student price) also gets nothing
+  back, because that table only shows rows to the student who owns them or to an admin.
+- The student catalog function shows the student rate only to students and admins, and
+  never shows the tutor rate to anyone.
+
+Tutors still see their own earnings (the calculated amount), just never the rate behind
+it. I checked this through the raw API, not only the screens.
+
+### Business rules live in the database
+
+Every important rule is enforced in the database itself — through access policies,
+triggers, constraints, and functions that check who is calling. This means the rules
+still hold even if a request skips the app and talks to the API directly. The app layer
+is there for a smooth experience and friendly messages, not for security.
+
+- No duplicate enrollment — a check inside `enroll_in_class` plus a unique constraint.
+- No going over capacity — a trigger on enrollments.
+- No overlapping lessons for one tutor — a database exclusion constraint; end time must
+  be after start time.
+- Earnings cannot be paid twice — each lesson can appear in earnings only once, and
+  approving a logbook again simply does nothing.
+
+### Money and time
+
+Money is stored as whole Rupiah (no decimals), so totals are always exact. Times are
+stored in UTC but entered and displayed in WIB (Jakarta time), and the logbook month is
+matched in WIB, since that is the time zone the business runs in.
+
+---
+
+## Part 3 — Improvements I added
+
+The brief asks for depth over quantity, so I focused on improvements that solve the real
+problems described in "How the business works".
+
+1. **Earnings preview before approval.** The admin can see exactly what a tutor will be
+   paid before approving the month's logbook. This removes the monthly back-and-forth of
+   tutors asking what they will earn. Who it helps: admin and tutor. Why this over the
+   alternative: approving first and sorting out the number later is where disagreements
+   start. Left out: exporting a payout history.
+
+2. **Profit margin per class.** The admin class page shows the margin per hour per
+   student (student rate minus tutor rate), which answers "is this class making money?"
+   at a glance. Who it helps: admin. Why this over the alternative: full business
+   reporting would be too much for the stated need. Left out: company-wide reports and
+   charts.
+
+3. **An admin dashboard of the numbers that matter.** The overview shows unpaid invoices
+   and the total owed, money collected, and how many logbooks are waiting for approval;
+   each class page shows how many hours every student has left. Who it helps: admin. Why
+   this over the alternative: these are the exact things the brief says the admin chases
+   today. Left out: date filters and trend lines.
+
+---
+
+## Part 4 — What I would build next
+
+- **A low-hours warning and a top-up flow.** Warn the student and admin when hours are
+  running low, let a student buy more hours instead of being locked out, and stop new
+  lessons from being scheduled past a zero balance so the number can never go negative.
+  This is the one area where the current build warns rather than enforces.
+- **An audit trail for payments.** Since a payment can be undone, it would be safer to
+  record each undo as well. Today the app records who paid and when, but not the reversal.
+- **A note on a rejected logbook,** so the tutor can see why it was sent back, not just
+  that it was.
+
+---
+
+## Part 5 — Known limitations
+
+These are honest trade-offs for a one-day build:
+
+- `hours_remaining` can show a negative number (see decision 3 and Part 4). It is
+  displayed, but not yet enforced as a hard limit.
+- Payments are simulated. There is no real gateway, confirmation, or refund.
+- There is no sign-up flow, by design. Accounts are seeded, as the brief requires.
