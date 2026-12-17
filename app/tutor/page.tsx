@@ -27,7 +27,7 @@ export default async function TutorOverview() {
     <div className="flex flex-col gap-6">
       <h1 className="text-2xl font-bold text-navy">Tutor overview</h1>
 
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+      <div className="stagger grid grid-cols-2 gap-4 lg:grid-cols-4">
         <StatCard label="Assigned classes" value={classesRes.count ?? 0} />
         <StatCard label="Upcoming lessons" value={upcoming} />
         <StatCard label="Draft logbooks" value={drafts} hint={`${submitted} awaiting approval`} />

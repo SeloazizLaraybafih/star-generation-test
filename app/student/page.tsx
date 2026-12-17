@@ -26,7 +26,7 @@ export default async function StudentOverview() {
     <div className="flex flex-col gap-6">
       <h1 className="text-2xl font-bold text-navy">Student overview</h1>
 
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-3">
+      <div className="stagger grid grid-cols-2 gap-4 lg:grid-cols-3">
         <StatCard label="Enrolled classes" value={enrolled} />
         <StatCard label="Hours remaining" value={formatHours(hoursLeft)} />
         <StatCard

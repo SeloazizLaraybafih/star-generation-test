@@ -26,7 +26,7 @@ export default async function AdminOverview() {
     <div className="flex flex-col gap-6">
       <h1 className="text-2xl font-bold text-navy">Admin overview</h1>
 
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+      <div className="stagger grid grid-cols-2 gap-4 lg:grid-cols-4">
         <StatCard label="Classes" value={classesCount.count ?? 0} />
         <StatCard label="Students" value={studentsCount.count ?? 0} />
         <StatCard
