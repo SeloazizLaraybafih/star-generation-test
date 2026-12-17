@@ -50,9 +50,10 @@ insert into public.profiles (id, full_name, role) values
 on conflict (id) do nothing;
 
 -- ---------- One class, capacity 2, taught by Tutor One ----------
-insert into public.classes (id, name, capacity, tutor_id) values
+insert into public.classes (id, name, capacity, tutor_id, description) values
   ('00000000-0000-0000-0000-00000d000001', 'Beginner Mathematics — Group A', 2,
-   '00000000-0000-0000-0000-0000000b0001')
+   '00000000-0000-0000-0000-0000000b0001',
+   'Small-group maths for beginners: fractions, decimals and problem solving, with weekly practice and a short recap every session.')
 on conflict (id) do nothing;
 
 -- Rates in IDR/hour: students pay 150,000, tutor earns 100,000 (margin 50,000).
@@ -78,9 +79,11 @@ begin
   end if;
 
   -- ---------- Two more classes (so both tutors + all students are active) ----------
-  insert into public.classes (id, name, capacity, tutor_id) values
-    ('00000000-0000-0000-0000-00000d000002', 'Intermediate English — Group B', 3, '00000000-0000-0000-0000-0000000b0002'),
-    ('00000000-0000-0000-0000-00000d000003', 'Physics Foundations — Group C',  2, '00000000-0000-0000-0000-0000000b0001');
+  insert into public.classes (id, name, capacity, tutor_id, description) values
+    ('00000000-0000-0000-0000-00000d000002', 'Intermediate English — Group B', 3, '00000000-0000-0000-0000-0000000b0002',
+     'Conversational and written English for intermediate learners: grammar in context, reading passages and speaking practice every week.'),
+    ('00000000-0000-0000-0000-00000d000003', 'Physics Foundations — Group C',  2, '00000000-0000-0000-0000-0000000b0001',
+     'Foundational physics built around experiments: motion, forces and energy, explained with worked examples and simple demonstrations.');
   insert into public.class_rates (class_id, student_rate, tutor_rate) values
     ('00000000-0000-0000-0000-00000d000002', 175000, 110000),
     ('00000000-0000-0000-0000-00000d000003', 200000, 130000);

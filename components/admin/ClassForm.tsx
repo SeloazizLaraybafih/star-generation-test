@@ -2,14 +2,17 @@
 
 import { useActionState } from "react";
 import { Button } from "@/components/ui/Button";
-import { Field, Input, Select } from "@/components/ui/Field";
+import { Field, Input, Select, Textarea } from "@/components/ui/Field";
 import { MoneyInput } from "@/components/ui/MoneyInput";
+import { ClassImageUpload } from "@/components/admin/ClassImageUpload";
 import type { FormState } from "@/lib/types";
 
 type Tutor = { id: string; full_name: string };
 
 type Defaults = {
   name?: string;
+  description?: string | null;
+  image_url?: string | null;
   student_rate?: number;
   tutor_rate?: number;
   capacity?: number;
@@ -39,6 +42,24 @@ export function ClassForm({
           defaultValue={defaults.name}
           placeholder="Beginner Mathematics — Group A"
         />
+      </Field>
+
+      <Field
+        label="Description"
+        htmlFor="description"
+        hint="Shown to students browsing the catalogue."
+      >
+        <Textarea
+          id="description"
+          name="description"
+          rows={3}
+          defaultValue={defaults.description ?? ""}
+          placeholder="What this class covers, who it suits, how a session runs…"
+        />
+      </Field>
+
+      <Field label="Cover image">
+        <ClassImageUpload defaultValue={defaults.image_url} />
       </Field>
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">

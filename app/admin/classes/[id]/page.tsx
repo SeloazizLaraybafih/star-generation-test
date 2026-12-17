@@ -23,12 +23,19 @@ export default async function ClassDetailPage({
   const supabase = await createClient();
 
   const [classRes, rateRes, tutorsRes] = await Promise.all([
-    supabase.from("classes").select("id,name,capacity,tutor_id").eq("id", id).maybeSingle(),
+    supabase.from("classes").select("id,name,capacity,tutor_id,description,image_url").eq("id", id).maybeSingle(),
     supabase.from("class_rates").select("student_rate,tutor_rate").eq("class_id", id).maybeSingle(),
     supabase.from("profiles").select("id,full_name").eq("role", "tutor").order("full_name"),
   ]);
 
-  const cls = classRes.data as { id: string; name: string; capacity: number; tutor_id: string } | null;
+  const cls = classRes.data as {
+    id: string;
+    name: string;
+    capacity: number;
+    tutor_id: string;
+    description: string | null;
+    image_url: string | null;
+  } | null;
   if (!cls) notFound();
   const rate = rateRes.data as { student_rate: number; tutor_rate: number } | null;
   const tutors = (tutorsRes.data ?? []) as { id: string; full_name: string }[];
@@ -72,6 +79,8 @@ export default async function ClassDetailPage({
           submitLabel="Save changes"
           defaults={{
             name: cls.name,
+            description: cls.description,
+            image_url: cls.image_url,
             student_rate: rate?.student_rate,
             tutor_rate: rate?.tutor_rate,
             capacity: cls.capacity,

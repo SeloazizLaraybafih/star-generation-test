@@ -8,6 +8,8 @@ import type { FormState } from "@/lib/types";
 function parse(formData: FormData) {
   return {
     name: String(formData.get("name") ?? "").trim(),
+    description: String(formData.get("description") ?? "").trim(),
+    image_url: String(formData.get("image_url") ?? "").trim(),
     student_rate: Number(formData.get("student_rate")),
     tutor_rate: Number(formData.get("tutor_rate")),
     capacity: Number(formData.get("capacity")),
@@ -39,6 +41,8 @@ export async function createClass(
     p_tutor_rate: v.tutor_rate,
     p_capacity: v.capacity,
     p_tutor_id: v.tutor_id,
+    p_description: v.description,
+    p_image_url: v.image_url,
   });
   if (error) return { error: error.message };
 
@@ -63,6 +67,8 @@ export async function updateClass(
     p_tutor_rate: v.tutor_rate,
     p_capacity: v.capacity,
     p_tutor_id: v.tutor_id,
+    p_description: v.description,
+    p_image_url: v.image_url,
   });
   if (error) return { error: error.message };
 
