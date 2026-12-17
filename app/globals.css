@@ -21,8 +21,102 @@
 }
 
 /* Base page styling */
+html {
+  scroll-behavior: smooth;
+}
+
 body {
+  min-height: 100vh;
   background-color: var(--color-surface);
+  /* Very subtle brand-tinted glow in two corners, so the page has depth
+     without introducing any new colours. */
+  background-image:
+    radial-gradient(1100px circle at 100% -5%, rgba(241, 192, 25, 0.07), transparent 42%),
+    radial-gradient(900px circle at -5% 105%, rgba(47, 63, 95, 0.06), transparent 45%);
+  background-attachment: fixed;
   color: var(--color-navy);
   font-family: var(--font-sans);
+}
+
+/* Remove number-input spin buttons for a cleaner look (type to edit) */
+input[type="number"]::-webkit-outer-spin-button,
+input[type="number"]::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+input[type="number"] {
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+
+/* Gold text selection */
+::selection {
+  background: rgba(241, 192, 25, 0.35);
+  color: var(--color-navy);
+}
+
+/* Slim, on-brand scrollbars */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(110, 117, 133, 0.4) transparent;
+}
+*::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+*::-webkit-scrollbar-thumb {
+  background: rgba(110, 117, 133, 0.4);
+  border-radius: 9999px;
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+*::-webkit-scrollbar-thumb:hover {
+  background: rgba(110, 117, 133, 0.65);
+  background-clip: content-box;
+}
+
+/* Entrance animations */
+@keyframes rise {
+  from { opacity: 0; transform: translateY(12px); }
+  to   { opacity: 1; transform: none; }
+}
+@keyframes fade {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+.animate-rise { animation: rise 0.5s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.animate-fade { animation: fade 0.35s ease both; }
+
+/* Stagger direct children on entrance (nice for card grids & stacks) */
+.stagger > * { animation: rise 0.5s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.stagger > *:nth-child(1) { animation-delay: 0.03s; }
+.stagger > *:nth-child(2) { animation-delay: 0.08s; }
+.stagger > *:nth-child(3) { animation-delay: 0.13s; }
+.stagger > *:nth-child(4) { animation-delay: 0.18s; }
+.stagger > *:nth-child(5) { animation-delay: 0.23s; }
+.stagger > *:nth-child(6) { animation-delay: 0.28s; }
+.stagger > *:nth-child(7) { animation-delay: 0.33s; }
+.stagger > *:nth-child(8) { animation-delay: 0.38s; }
+
+/* Satisfying hover on data table rows, app-wide (no per-page edits needed) */
+main table tbody tr {
+  transition: background-color 0.15s ease;
+}
+main table tbody tr:hover {
+  background-color: rgba(47, 63, 95, 0.035);
+}
+
+/* Respect users who prefer less motion */
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .animate-rise,
+  .animate-fade,
+  .stagger > * {
+    animation: none !important;
+  }
+  * { transition: none !important; }
 }

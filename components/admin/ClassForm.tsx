@@ -2,6 +2,8 @@
 
 import { useActionState } from "react";
 import { Button } from "@/components/ui/Button";
+import { Field, Input, Select } from "@/components/ui/Field";
+import { MoneyInput } from "@/components/ui/MoneyInput";
 import type { FormState } from "@/lib/types";
 
 type Tutor = { id: string; full_name: string };
@@ -13,10 +15,6 @@ type Defaults = {
   capacity?: number;
   tutor_id?: string;
 };
-
-const inputClass =
-  "w-full rounded-card border border-cloud bg-white px-3 py-2 text-sm text-navy " +
-  "placeholder:text-muted focus:outline-none focus:ring-2 focus:ring-gold";
 
 export function ClassForm({
   action,
@@ -33,79 +31,50 @@ export function ClassForm({
 
   return (
     <form action={formAction} className="flex flex-col gap-4">
-      <div className="flex flex-col gap-1">
-        <label htmlFor="name" className="text-sm font-medium text-navy">
-          Class name
-        </label>
-        <input
+      <Field label="Class name" htmlFor="name">
+        <Input
           id="name"
           name="name"
           required
           defaultValue={defaults.name}
           placeholder="Beginner Mathematics — Group A"
-          className={inputClass}
         />
-      </div>
+      </Field>
 
-      <div className="grid grid-cols-2 gap-4">
-        <div className="flex flex-col gap-1">
-          <label htmlFor="student_rate" className="text-sm font-medium text-navy">
-            Student rate (Rp / hour)
-          </label>
-          <input
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <Field label="Student rate (Rp / hour)" htmlFor="student_rate">
+          <MoneyInput
             id="student_rate"
             name="student_rate"
-            type="number"
-            min={0}
             required
             defaultValue={defaults.student_rate}
-            placeholder="150000"
-            className={inputClass}
+            placeholder="150.000"
           />
-        </div>
-        <div className="flex flex-col gap-1">
-          <label htmlFor="tutor_rate" className="text-sm font-medium text-navy">
-            Tutor rate (Rp / hour)
-          </label>
-          <input
+        </Field>
+        <Field label="Tutor rate (Rp / hour)" htmlFor="tutor_rate">
+          <MoneyInput
             id="tutor_rate"
             name="tutor_rate"
-            type="number"
-            min={0}
             required
             defaultValue={defaults.tutor_rate}
-            placeholder="100000"
-            className={inputClass}
+            placeholder="100.000"
           />
-        </div>
+        </Field>
       </div>
 
-      <div className="grid grid-cols-2 gap-4">
-        <div className="flex flex-col gap-1">
-          <label htmlFor="capacity" className="text-sm font-medium text-navy">
-            Capacity
-          </label>
-          <input
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <Field label="Capacity" htmlFor="capacity">
+          <Input
             id="capacity"
             name="capacity"
             type="number"
             min={1}
             required
             defaultValue={defaults.capacity ?? 2}
-            className={inputClass}
           />
-        </div>
-        <div className="flex flex-col gap-1">
-          <label htmlFor="tutor_id" className="text-sm font-medium text-navy">
-            Assigned tutor
-          </label>
-          <select
-            id="tutor_id"
-            name="tutor_id"
-            required
-            defaultValue={defaults.tutor_id ?? ""}
-            className={inputClass}
-          >
+        </Field>
+        <Field label="Assigned tutor" htmlFor="tutor_id">
+          <Select id="tutor_id" name="tutor_id" required defaultValue={defaults.tutor_id ?? ""}>
             <option value="" disabled>
               Select a tutor…
             </option>
@@ -114,8 +83,8 @@ export function ClassForm({
                 {t.full_name}
               </option>
             ))}
-          </select>
-        </div>
+          </Select>
+        </Field>
       </div>
 
       {state.error && (

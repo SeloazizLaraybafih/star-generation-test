@@ -3,13 +3,10 @@
 import { useActionState } from "react";
 import { addEntry } from "@/app/tutor/logbooks/actions";
 import { Button } from "@/components/ui/Button";
+import { Field, Input, Select, Textarea } from "@/components/ui/Field";
 import type { FormState } from "@/lib/types";
 
 type Lesson = { id: string; label: string };
-
-const inputClass =
-  "w-full rounded-card border border-cloud bg-white px-3 py-2 text-sm text-navy " +
-  "focus:outline-none focus:ring-2 focus:ring-gold";
 
 export function AddEntryForm({
   logbookId,
@@ -31,11 +28,8 @@ export function AddEntryForm({
 
   return (
     <form action={formAction} className="flex flex-col gap-3">
-      <div className="flex flex-col gap-1">
-        <label htmlFor="lesson_id" className="text-sm font-medium text-navy">
-          Lesson
-        </label>
-        <select id="lesson_id" name="lesson_id" required defaultValue="" className={inputClass}>
+      <Field label="Lesson" htmlFor="lesson_id">
+        <Select id="lesson_id" name="lesson_id" required defaultValue="">
           <option value="" disabled>
             Select a lesson…
           </option>
@@ -44,35 +38,23 @@ export function AddEntryForm({
               {l.label}
             </option>
           ))}
-        </select>
-      </div>
+        </Select>
+      </Field>
 
-      <div className="flex flex-col gap-1">
-        <label htmlFor="topic" className="text-sm font-medium text-navy">
-          Topic
-        </label>
-        <input id="topic" name="topic" required className={inputClass} />
-      </div>
+      <Field label="Topic" htmlFor="topic">
+        <Input id="topic" name="topic" required placeholder="e.g. Fractions and decimals" />
+      </Field>
 
       <div className="grid gap-3 sm:grid-cols-3">
-        <div className="flex flex-col gap-1">
-          <label htmlFor="activities" className="text-sm font-medium text-navy">
-            Activities
-          </label>
-          <textarea id="activities" name="activities" required rows={3} className={inputClass} />
-        </div>
-        <div className="flex flex-col gap-1">
-          <label htmlFor="observation" className="text-sm font-medium text-navy">
-            Observation
-          </label>
-          <textarea id="observation" name="observation" required rows={3} className={inputClass} />
-        </div>
-        <div className="flex flex-col gap-1">
-          <label htmlFor="recommendation" className="text-sm font-medium text-navy">
-            Recommendation
-          </label>
-          <textarea id="recommendation" name="recommendation" required rows={3} className={inputClass} />
-        </div>
+        <Field label="Activities" htmlFor="activities">
+          <Textarea id="activities" name="activities" required rows={3} />
+        </Field>
+        <Field label="Observation" htmlFor="observation">
+          <Textarea id="observation" name="observation" required rows={3} />
+        </Field>
+        <Field label="Recommendation" htmlFor="recommendation">
+          <Textarea id="recommendation" name="recommendation" required rows={3} />
+        </Field>
       </div>
 
       {state.error && (
