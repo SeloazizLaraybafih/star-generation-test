@@ -5,3 +5,6 @@ export type Profile = {
   full_name: string;
   role: Role;
 };
+
+// Shared return shape for form Server Actions used with useActionState.
+export type FormState = { error?: string };
