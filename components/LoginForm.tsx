@@ -9,8 +9,11 @@ const initialState: SignInState = {};
 const DEMO_PASSWORD = "Password123!";
 const DEMO_ACCOUNTS = [
   { role: "Admin", email: "admin@stargeneration.net" },
-  { role: "Tutor", email: "tutor1@stargeneration.net" },
-  { role: "Student", email: "student1@stargeneration.net" },
+  { role: "Tutor 1", email: "tutor1@stargeneration.net" },
+  { role: "Tutor 2", email: "tutor2@stargeneration.net" },
+  { role: "Student 1", email: "student1@stargeneration.net" },
+  { role: "Student 2", email: "student2@stargeneration.net" },
+  { role: "Student 3", email: "student3@stargeneration.net" },
 ];
 
 const inputClass =
