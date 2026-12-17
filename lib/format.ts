@@ -50,3 +50,18 @@ export function formatMonth(dateStr: string): string {
     year: "numeric",
   }).format(d);
 }
+
+// The WIB (Asia/Jakarta) year-month of an instant, e.g. "2026-11".
+// Used to match a lesson to the right monthly logbook.
+const wibYearMonth = new Intl.DateTimeFormat("en-CA", {
+  timeZone: WIB,
+  year: "numeric",
+  month: "2-digit",
+});
+
+export function wibMonthKey(iso: string): string {
+  const parts = wibYearMonth.formatToParts(new Date(iso));
+  const year = parts.find((p) => p.type === "year")?.value ?? "";
+  const month = parts.find((p) => p.type === "month")?.value ?? "";
+  return `${year}-${month}`;
+}
