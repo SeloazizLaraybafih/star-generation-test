@@ -148,6 +148,37 @@ problems described in "How the business works".
    this over the alternative: these are the exact things the brief says the admin chases
    today. Left out: date filters and trend lines.
 
+4. **Revenue by month, with a drill-down into where it came from.** "Collected revenue"
+   is no longer a single number. It is broken down by the month the invoice was paid (in
+   WIB), and clicking a month opens a page showing which classes the money came from and
+   every individual payment behind it — student, class, when it was paid, and who marked
+   it paid. Who it helps: admin. Why this over the alternative: one lifetime total cannot
+   answer "how did we do this month?" or "which class brings the money in?", while a full
+   reporting tool would be far more than the business needs. Left out: charts, date-range
+   filters, and export.
+
+5. **A review queue, so approving a month is one pass instead of one page per logbook.**
+   The logbooks page now opens with a "Needs review" queue listing every submitted
+   logbook *together with the payout it will create*, a running total of what is about to
+   be paid, and a single "Approve selected & pay" action. Who it helps: the admin, and
+   tutors who get paid sooner. Why this over the alternative: approval work grows with
+   the number of classes, and having to open every logbook just to click one button is
+   the kind of chore that makes a month's approvals slip. This weakens no rule: approval
+   is still admin-only, earnings are still previewed before approving, and an approved
+   logbook is still read-only. Auto-approval was deliberately rejected, because the brief
+   requires an admin to approve. Left out: a note explaining why a logbook was sent back,
+   and filtering the queue by tutor or class.
+
+6. **Class descriptions and cover images.** An admin can give a class a short description
+   and upload a cover image, which students see in the catalogue before they enroll. Who
+   it helps: students choosing a class, and the admin presenting them. Why this over the
+   alternative: a bare class name gives a student nothing to decide on, and simply pasting
+   an image URL is not something an admin would realistically do. Images upload straight
+   to Supabase Storage from the browser into a dedicated bucket that is **public to read
+   but admin-only to write**, enforced by a storage policy rather than by hiding the
+   button. Left out: multiple images per class, cropping, and any optimisation beyond a
+   2 MB limit.
+
 ---
 
 ## Part 4 — What I would build next

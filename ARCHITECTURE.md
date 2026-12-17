@@ -42,6 +42,8 @@ erDiagram
     classes {
       uuid id
       text name
+      text description
+      text image_url
       int capacity
       uuid tutor_id
     }
@@ -105,6 +107,9 @@ A few notes on the shape:
   student's hours used and hours remaining live, so there is no counter to keep in sync.
 - **`earnings` has one row per lesson** (`lesson_id` is unique), which is what makes
   paying a tutor twice impossible.
+- **Class cover images live in Supabase Storage**, in a `class-images` bucket. The class
+  row only keeps the public URL. The bucket is readable by anyone but writable only by
+  admins, enforced by a storage policy.
 
 ---
 
@@ -127,6 +132,7 @@ user and the data.
 | One entry per ended lesson | `UNIQUE(lesson_id)` + trigger that requires the lesson to have ended |
 | Approved logbook is read-only | `logbooks_block_update_when_approved` trigger |
 | Earnings paid once, never doubled | `UNIQUE(lesson_id)` + `ON CONFLICT DO NOTHING` in `approve_logbook` |
+| Only admins upload class images | storage policy on the `class-images` bucket |
 
 Writes that need to check the caller or touch several tables at once go through
 `SECURITY DEFINER` functions (RPCs) such as `enroll_in_class`, `pay_invoice`,
