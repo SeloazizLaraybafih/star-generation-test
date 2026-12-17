@@ -80,26 +80,30 @@ function NavIcon({ label }: { label: string }) {
   );
 }
 
-export function DashboardShell({
+/** A nav link is active on its own page, and on pages nested under it. */
+function isActive(pathname: string, href: string) {
+  const isRoot = href.split("/").length <= 2; // e.g. "/admin"
+  return isRoot ? pathname === href : pathname === href || pathname.startsWith(href + "/");
+}
+
+/**
+ * Declared at module scope, not inside DashboardShell. A component created
+ * during render is a brand new type on every render, so React unmounts the old
+ * tree and mounts a fresh one instead of updating it -- losing DOM state and
+ * restarting transitions. Everything it needs comes in as props.
+ */
+function Sidebar({
   role,
-  name,
   nav,
-  children,
+  pathname,
+  onNavigate,
 }: {
   role: Role;
-  name: string;
   nav: NavItem[];
-  children: ReactNode;
+  pathname: string;
+  onNavigate?: () => void;
 }) {
-  const pathname = usePathname();
-  const [open, setOpen] = useState(false);
-
-  const isActive = (href: string) => {
-    const isRoot = href.split("/").length <= 2; // e.g. "/admin"
-    return isRoot ? pathname === href : pathname === href || pathname.startsWith(href + "/");
-  };
-
-  const Sidebar = ({ onNavigate }: { onNavigate?: () => void }) => (
+  return (
     <div className="flex h-full flex-col gap-7 bg-navy p-5 text-white">
       <div className="flex items-center gap-2.5">
         <Image
@@ -115,7 +119,7 @@ export function DashboardShell({
 
       <nav className="flex flex-col gap-1">
         {nav.map((item) => {
-          const active = isActive(item.href);
+          const active = isActive(pathname, item.href);
           return (
             <Link
               key={item.href}
@@ -146,13 +150,28 @@ export function DashboardShell({
       </div>
     </div>
   );
+}
+
+export function DashboardShell({
+  role,
+  name,
+  nav,
+  children,
+}: {
+  role: Role;
+  name: string;
+  nav: NavItem[];
+  children: ReactNode;
+}) {
+  const pathname = usePathname();
+  const [open, setOpen] = useState(false);
 
   return (
     <div className="flex min-h-screen">
       {/* Desktop sidebar */}
       <aside className="hidden w-64 shrink-0 lg:block">
         <div className="sticky top-0 h-screen">
-          <Sidebar />
+          <Sidebar role={role} nav={nav} pathname={pathname} />
         </div>
       </aside>
 
@@ -165,7 +184,12 @@ export function DashboardShell({
             aria-hidden
           />
           <div className="animate-rise absolute inset-y-0 left-0 w-64 shadow-2xl">
-            <Sidebar onNavigate={() => setOpen(false)} />
+            <Sidebar
+              role={role}
+              nav={nav}
+              pathname={pathname}
+              onNavigate={() => setOpen(false)}
+            />
           </div>
         </div>
       )}

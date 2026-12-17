@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { io } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { Card, CardTitle } from "@/components/ui/Card";
 import { StatCard } from "@/components/ui/StatCard";
@@ -17,6 +18,12 @@ export default async function TutorOverview() {
   const logbooks = (logbooksRes.data ?? []) as { status: string }[];
   const earnings = (earningsRes.data ?? []) as { amount: number }[];
 
+  // "Upcoming" is relative to the current request, so the clock read must stay
+  // out of any prerendered shell. await io() marks the IO that follows; it
+  // resolves immediately while Cache Components is off. The rule below guards
+  // against unstable re-renders, which cannot happen in a Server Component.
+  await io();
+  // eslint-disable-next-line react-hooks/purity
   const now = Date.now();
   const upcoming = lessons.filter((l) => l.status === "scheduled" && new Date(l.starts_at).getTime() > now).length;
   const drafts = logbooks.filter((l) => l.status === "draft").length;
