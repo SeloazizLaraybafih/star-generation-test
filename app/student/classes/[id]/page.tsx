@@ -1,10 +1,82 @@
 import Image from "next/image";
 import Link from "next/link";
+import { notFound } from "next/navigation";
+import { io } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { Card, CardTitle } from "@/components/ui/Card";
 import { StatCard } from "@/components/ui/StatCard";
 import { StatusBadge } from "@/components/StatusBadge";
-import { formatDateTimeWIB, formatHours, formatMonth } from "@/lib/format";
+import { EnrollForm } from "@/components/student/EnrollForm";
+import { formatDateTimeWIB, formatHours, formatIDR, formatMonth } from "@/lib/format";
+import { lessonDisplayStatus } from "@/lib/lessons";
+import type { CatalogClass } from "@/lib/types";
+
+function BackLink() {
+  return (
+    <Link href="/student/classes" className="text-sm text-muted hover:underline">
+      ← My classes
+    </Link>
+  );
+}
+
+/**
+ * Cover, name, tutor and description. Shared by the "browsing before enrolling"
+ * view and the enrolled view, so a class looks the same before and after paying.
+ * Availability is hidden once enrolled, where price and seats are just noise.
+ */
+function ClassHero({
+  entry,
+  showAvailability = true,
+}: {
+  entry: CatalogClass;
+  showAvailability?: boolean;
+}) {
+  return (
+    <div className="flex flex-col gap-5 sm:flex-row">
+      {entry.image_url ? (
+        <div className="relative h-44 w-full shrink-0 overflow-hidden rounded-card sm:h-36 sm:w-56">
+          <Image
+            src={entry.image_url}
+            alt=""
+            fill
+            sizes="(max-width: 640px) 100vw, 224px"
+            className="object-cover"
+            priority
+          />
+        </div>
+      ) : (
+        <div className="flex h-44 w-full shrink-0 items-center justify-center rounded-card bg-navy/5 text-4xl sm:h-36 sm:w-56">
+          <span aria-hidden>★</span>
+        </div>
+      )}
+
+      <div className="min-w-0 flex-1">
+        <h1 className="text-2xl font-bold text-navy">{entry.name}</h1>
+        <p className="mt-1 text-sm text-muted">
+          Tutor: <span className="font-medium text-navy">{entry.tutor_name ?? "—"}</span>
+        </p>
+        {entry.description && (
+          <p className="mt-3 max-w-prose text-sm leading-relaxed text-muted">
+            {entry.description}
+          </p>
+        )}
+        {showAvailability && (
+          <p className="mt-3 text-sm text-muted">
+            {entry.student_rate !== null && (
+              <span className="font-semibold text-navy">
+                {formatIDR(entry.student_rate)} / hour
+              </span>
+            )}
+            {entry.student_rate !== null && " · "}
+            {entry.seats_left > 0
+              ? `${entry.seats_left} of ${entry.capacity} seat${entry.capacity === 1 ? "" : "s"} left`
+              : "Full"}
+          </p>
+        )}
+      </div>
+    </div>
+  );
+}
 
 type Lesson = { id: string; starts_at: string; ends_at: string; status: string };
 type Logbook = { id: string; month: string; status: string };
@@ -26,54 +98,81 @@ export default async function StudentClassDetailPage({
   const { id } = await params;
   const supabase = await createClient();
 
-  // RLS only returns the class if the student has paid for it.
-  const { data: cls } = await supabase
-    .from("classes")
-    .select("id,name,tutor_id,description,image_url")
-    .eq("id", id)
-    .maybeSingle();
+  const [catalogRes, clsRes] = await Promise.all([
+    // SECURITY DEFINER, so it returns every class -- including ones this
+    // student has not enrolled in and therefore cannot read directly.
+    supabase.rpc("class_catalog"),
+    // RLS only returns the class row once the student has paid for it, so this
+    // doubles as the access check. The display fields come from the catalogue.
+    supabase.from("classes").select("id").eq("id", id).maybeSingle(),
+  ]);
 
-  if (!cls) {
+  const entry = ((catalogRes.data ?? []) as CatalogClass[]).find((c) => c.id === id);
+  if (!entry) notFound();
+
+  const hasAccess = clsRes.data !== null;
+
+  // No class row means the student has not paid for this class yet. Either they
+  // are browsing it (-> enrol here) or they enrolled and owe an invoice
+  // (-> send them to pay). Both get the catalogue view rather than a dead end.
+  if (!hasAccess) {
     return (
-      <div className="flex flex-col gap-4">
-        <Link href="/student/classes" className="text-sm text-muted hover:underline">
-          ← My classes
-        </Link>
+      <div className="flex flex-col gap-6">
+        <BackLink />
+        <ClassHero entry={entry} />
         <Card>
-          <CardTitle>Class locked</CardTitle>
-          <p className="mt-1 text-sm text-muted">
-            You don&apos;t have access to this class yet. Pay your invoice to unlock the schedule
-            and logbooks.
-          </p>
-          <Link href="/student/invoices" className="mt-3 inline-block text-sm text-navy hover:underline">
-            Go to invoices →
-          </Link>
+          {entry.already_enrolled ? (
+            <>
+              <CardTitle>Payment pending</CardTitle>
+              <p className="mt-1 text-sm text-muted">
+                You&apos;re enrolled in this class. Pay your invoice to unlock the schedule and
+                logbooks.
+              </p>
+              <Link
+                href="/student/invoices"
+                className="mt-3 inline-block text-sm font-medium text-navy hover:underline"
+              >
+                Go to invoices →
+              </Link>
+            </>
+          ) : entry.seats_left > 0 ? (
+            <>
+              <CardTitle>Enroll</CardTitle>
+              <p className="mt-1 mb-3 text-sm text-muted">
+                Choose how many hours to buy. We&apos;ll raise an invoice you can pay right away.
+              </p>
+              <EnrollForm classId={entry.id} />
+            </>
+          ) : (
+            <>
+              <CardTitle>Class full</CardTitle>
+              <p className="mt-1 text-sm text-muted">
+                There are no seats left in this class right now.
+              </p>
+            </>
+          )}
         </Card>
       </div>
     );
   }
-  const klass = cls as {
-    id: string;
-    name: string;
-    tutor_id: string;
-    description: string | null;
-    image_url: string | null;
-  };
-
-  const { data: tutorRow } = await supabase
-    .from("profiles")
-    .select("full_name")
-    .eq("id", klass.tutor_id)
-    .maybeSingle();
-  const tutorName = (tutorRow as { full_name: string } | null)?.full_name ?? "—";
 
   const [balanceRes, lessonsRes, logbooksRes] = await Promise.all([
-    supabase.from("enrollment_balances").select("hours_remaining,hours_purchased").eq("class_id", id).maybeSingle(),
+    supabase.from("enrollment_balances").select("hours_remaining,hours_purchased,hours_used").eq("class_id", id).maybeSingle(),
     supabase.from("lessons").select("id,starts_at,ends_at,status").eq("class_id", id).order("starts_at"),
     supabase.from("logbooks").select("id,month,status").eq("class_id", id).eq("status", "approved").order("month", { ascending: false }),
   ]);
 
-  const balance = balanceRes.data as { hours_remaining: number; hours_purchased: number } | null;
+  // "Completed" is derived from the clock, so keep the read out of any
+  // prerendered shell (see the note in the tutor overview page).
+  await io();
+  // eslint-disable-next-line react-hooks/purity
+  const now = Date.now();
+
+  const balance = balanceRes.data as {
+    hours_remaining: number;
+    hours_purchased: number;
+    hours_used: number;
+  } | null;
   const lessons = (lessonsRes.data ?? []) as Lesson[];
   const logbooks = (logbooksRes.data ?? []) as Logbook[];
 
@@ -94,32 +193,19 @@ export default async function StudentClassDetailPage({
 
   return (
     <div className="flex flex-col gap-6">
+      <BackLink />
+      <ClassHero entry={entry} showAvailability={false} />
+
       <div>
-        <Link href="/student/classes" className="text-sm text-muted hover:underline">
-          ← My classes
-        </Link>
-        <h1 className="mt-1 text-2xl font-bold text-navy">{klass.name}</h1>
-        <p className="mt-1 text-sm text-muted">
-          Tutor: <span className="font-medium text-navy">{tutorName}</span>
+        <div className="stagger grid grid-cols-3 gap-4 sm:max-w-xl">
+          <StatCard label="Hours bought" value={balance ? formatHours(balance.hours_purchased) : "—"} />
+          <StatCard label="Hours used" value={balance ? formatHours(balance.hours_used) : "—"} />
+          <StatCard label="Hours left" value={balance ? formatHours(balance.hours_remaining) : "—"} />
+        </div>
+        <p className="mt-2 text-xs text-muted">
+          Hours are only used once a lesson has finished. Lessons still to come don&apos;t count
+          against your balance yet.
         </p>
-      </div>
-
-      {(klass.image_url || klass.description) && (
-        <Card className="flex flex-col gap-4 sm:flex-row">
-          {klass.image_url && (
-            <div className="relative h-40 w-full shrink-0 overflow-hidden rounded-card sm:h-28 sm:w-48">
-              <Image src={klass.image_url} alt="" fill sizes="192px" className="object-cover" />
-            </div>
-          )}
-          {klass.description && (
-            <p className="max-w-prose text-sm text-muted">{klass.description}</p>
-          )}
-        </Card>
-      )}
-
-      <div className="grid grid-cols-2 gap-4 sm:max-w-md">
-        <StatCard label="Hours left" value={balance ? formatHours(balance.hours_remaining) : "—"} />
-        <StatCard label="Hours bought" value={balance ? formatHours(balance.hours_purchased) : "—"} />
       </div>
 
       <Card>
@@ -145,7 +231,7 @@ export default async function StudentClassDetailPage({
                       <td className="py-2 text-navy">{formatDateTimeWIB(l.starts_at)}</td>
                       <td className="py-2 text-muted">{formatHours(hours)} hours</td>
                       <td className="py-2">
-                        <StatusBadge status={l.status} />
+                        <StatusBadge status={lessonDisplayStatus(l.status, l.ends_at, now)} />
                       </td>
                     </tr>
                   );

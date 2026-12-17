@@ -3,21 +3,28 @@ import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { Card, CardTitle } from "@/components/ui/Card";
 import { StatusBadge } from "@/components/StatusBadge";
-import { EnrollForm } from "@/components/student/EnrollForm";
 import { payInvoice } from "@/app/student/invoices/actions";
 import { formatIDR, formatHours } from "@/lib/format";
+import type { CatalogClass } from "@/lib/types";
 
-type Catalog = {
-  id: string;
-  name: string;
-  description: string | null;
-  image_url: string | null;
-  seats_left: number;
-  student_rate: number | null;
-  already_enrolled: boolean;
-};
 type Balance = { enrollment_id: string; class_id: string; hours_remaining: number };
 type Invoice = { id: string; enrollment_id: string; status: string };
+
+/** Cover thumbnail, falling back to the star mark when a class has no image. */
+function ClassThumb({ src }: { src: string | null }) {
+  if (!src) {
+    return (
+      <div className="flex h-14 w-20 shrink-0 items-center justify-center rounded-card bg-navy/5 text-lg">
+        <span aria-hidden>★</span>
+      </div>
+    );
+  }
+  return (
+    <div className="relative h-14 w-20 shrink-0 overflow-hidden rounded-card">
+      <Image src={src} alt="" fill sizes="80px" className="object-cover" />
+    </div>
+  );
+}
 
 export default async function StudentClassesPage() {
   const supabase = await createClient();
@@ -27,11 +34,11 @@ export default async function StudentClassesPage() {
     supabase.from("invoices").select("id,enrollment_id,status"),
   ]);
 
-  const catalog = (catalogRes.data ?? []) as Catalog[];
+  const catalog = (catalogRes.data ?? []) as CatalogClass[];
   const balances = (balancesRes.data ?? []) as Balance[];
   const invoices = (invoicesRes.data ?? []) as Invoice[];
 
-  const nameOf = new Map(catalog.map((c) => [c.id, c.name]));
+  const classOf = new Map(catalog.map((c) => [c.id, c]));
   const invoiceOf = new Map(invoices.map((i) => [i.enrollment_id, i]));
   const available = catalog.filter((c) => !c.already_enrolled);
 
@@ -44,49 +51,57 @@ export default async function StudentClassesPage() {
         {balances.length === 0 ? (
           <p className="mt-2 text-sm text-muted">You haven&apos;t enrolled in any classes yet.</p>
         ) : (
-          <div className="mt-3 overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="border-b border-cloud text-left text-muted">
-                  <th className="py-2 font-medium">Class</th>
-                  <th className="py-2 font-medium">Hours left</th>
-                  <th className="py-2 font-medium">Invoice</th>
-                  <th className="py-2 font-medium"></th>
-                </tr>
-              </thead>
-              <tbody>
-                {balances.map((b) => {
-                  const inv = invoiceOf.get(b.enrollment_id);
-                  const paid = inv?.status === "paid";
-                  return (
-                    <tr key={b.enrollment_id} className="border-b border-cloud/60">
-                      <td className="py-2 font-medium text-navy">{nameOf.get(b.class_id) ?? "—"}</td>
-                      <td className="py-2 text-muted">{formatHours(b.hours_remaining)}</td>
-                      <td className="py-2">
-                        <StatusBadge status={inv?.status ?? "unpaid"} />
-                      </td>
-                      <td className="py-2 text-right">
-                        {paid ? (
-                          <Link href={`/student/classes/${b.class_id}`} className="text-sm text-navy hover:underline">
-                            Open →
-                          </Link>
-                        ) : inv ? (
-                          <form action={payInvoice}>
-                            <input type="hidden" name="invoice_id" value={inv.id} />
-                            <button
-                              type="submit"
-                              className="rounded-card bg-gold px-3 py-1 text-xs font-medium text-navy hover:bg-gold/90"
-                            >
-                              Pay now
-                            </button>
-                          </form>
-                        ) : null}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
+          <div className="mt-3 flex flex-col gap-2">
+            {balances.map((b) => {
+              const cls = classOf.get(b.class_id);
+              const inv = invoiceOf.get(b.enrollment_id);
+              const paid = inv?.status === "paid";
+              return (
+                // The row is a card, not a link, so the "Pay now" button is not
+                // nested inside an anchor. The link is stretched over the row
+                // instead, and the button sits above it.
+                <div
+                  key={b.enrollment_id}
+                  className="group relative flex items-center gap-4 rounded-card border border-cloud p-3 transition-all hover:-translate-y-0.5 hover:border-gold hover:shadow-md"
+                >
+                  <ClassThumb src={cls?.image_url ?? null} />
+
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate font-semibold text-navy">{cls?.name ?? "—"}</p>
+                    <p className="mt-0.5 flex flex-wrap items-center gap-2 text-sm text-muted">
+                      <span>{formatHours(b.hours_remaining)} hours left</span>
+                      <StatusBadge status={inv?.status ?? "unpaid"} />
+                    </p>
+                  </div>
+
+                  <Link
+                    href={`/student/classes/${b.class_id}`}
+                    className="absolute inset-0 rounded-card focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
+                  >
+                    <span className="sr-only">Open {cls?.name ?? "class"}</span>
+                  </Link>
+
+                  {paid || !inv ? (
+                    <span
+                      aria-hidden
+                      className="shrink-0 text-muted transition-transform group-hover:translate-x-1 group-hover:text-navy"
+                    >
+                      →
+                    </span>
+                  ) : (
+                    <form action={payInvoice} className="relative shrink-0">
+                      <input type="hidden" name="invoice_id" value={inv.id} />
+                      <button
+                        type="submit"
+                        className="rounded-card bg-gold px-3 py-1.5 text-xs font-medium text-navy transition-colors hover:bg-gold/90"
+                      >
+                        Pay now
+                      </button>
+                    </form>
+                  )}
+                </div>
+              );
+            })}
           </div>
         )}
       </Card>
@@ -96,46 +111,32 @@ export default async function StudentClassesPage() {
         {available.length === 0 ? (
           <p className="mt-2 text-sm text-muted">No other classes to join right now.</p>
         ) : (
-          <div className="mt-3 flex flex-col gap-3">
+          <div className="mt-3 flex flex-col gap-2">
             {available.map((c) => (
-              <div
+              <Link
                 key={c.id}
-                className="flex flex-col gap-4 rounded-card border border-cloud p-4 transition-colors hover:border-muted/40 sm:flex-row"
+                href={`/student/classes/${c.id}`}
+                className="group flex items-center gap-4 rounded-card border border-cloud p-3 transition-all hover:-translate-y-0.5 hover:border-gold hover:shadow-md"
               >
-                {c.image_url ? (
-                  <div className="relative h-32 w-full shrink-0 overflow-hidden rounded-card sm:h-24 sm:w-40">
-                    <Image
-                      src={c.image_url}
-                      alt=""
-                      fill
-                      sizes="160px"
-                      className="object-cover"
-                    />
-                  </div>
-                ) : (
-                  <div className="flex h-32 w-full shrink-0 items-center justify-center rounded-card bg-navy/5 text-2xl sm:h-24 sm:w-40">
-                    <span aria-hidden>★</span>
-                  </div>
-                )}
+                <ClassThumb src={c.image_url} />
 
-                <div className="flex min-w-0 flex-1 flex-wrap items-start justify-between gap-3">
-                  <div className="min-w-0">
-                    <p className="font-semibold text-navy">{c.name}</p>
-                    {c.description && (
-                      <p className="mt-0.5 max-w-prose text-sm text-muted">{c.description}</p>
-                    )}
-                    <p className="mt-1 text-sm text-muted">
-                      {c.student_rate !== null ? `${formatIDR(c.student_rate)} / hour` : ""} ·{" "}
-                      {c.seats_left} seat{c.seats_left === 1 ? "" : "s"} left
-                    </p>
-                  </div>
-                  {c.seats_left > 0 ? (
-                    <EnrollForm classId={c.id} />
-                  ) : (
-                    <span className="text-sm text-muted">Full</span>
-                  )}
+                <div className="min-w-0 flex-1">
+                  <p className="truncate font-semibold text-navy">{c.name}</p>
+                  <p className="mt-0.5 text-sm text-muted">
+                    {c.student_rate !== null && `${formatIDR(c.student_rate)} / hour · `}
+                    {c.seats_left > 0
+                      ? `${c.seats_left} seat${c.seats_left === 1 ? "" : "s"} left`
+                      : "Full"}
+                  </p>
                 </div>
-              </div>
+
+                <span
+                  aria-hidden
+                  className="shrink-0 text-muted transition-transform group-hover:translate-x-1 group-hover:text-navy"
+                >
+                  →
+                </span>
+              </Link>
             ))}
           </div>
         )}
