@@ -24,11 +24,6 @@ export default async function LoginPage() {
         <Card>
           <LoginForm />
         </Card>
-
-        <div className="mt-4 rounded-card border border-cloud bg-white/60 p-3 text-xs text-muted">
-          <p className="font-medium text-navy">Demo logins (password: Password123!)</p>
-          <p className="mt-1">admin@stargeneration.net · tutor1@stargeneration.net · student1@stargeneration.net</p>
-        </div>
       </div>
     </main>
   );
