@@ -132,6 +132,7 @@ user and the data.
 | No duplicate enrollment | check in `enroll_in_class` + `UNIQUE(class_id, student_id)` |
 | No exceeding capacity | `enrollments_check_capacity` trigger |
 | Lesson end after start; no tutor overlap | `CHECK` + a `btree_gist` `EXCLUDE` constraint (`no_tutor_overlap`) |
+| A lesson can never exceed a paid student's remaining hours | `lessons_check_student_hours` trigger (counts scheduled lessons, future ones included) |
 | One logbook per class per month | `UNIQUE(class_id, month)` |
 | One entry per ended lesson | `UNIQUE(lesson_id)` + trigger that requires the lesson to have ended |
 | Approved logbook is read-only | `logbooks_block_update_when_approved` trigger |

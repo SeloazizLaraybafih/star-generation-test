@@ -33,6 +33,9 @@ export async function scheduleLesson(
     if (error.code === "23P01") return { error: "This overlaps another of your lessons." };
     if (error.code === "23514") return { error: "End time must be after the start time." };
     if (error.code === "42501") return { error: "You can only schedule lessons for your own classes." };
+    // P0001 is our own raise in lessons_check_student_hours, already written as
+    // a sentence for the tutor (which student is short, and by how much).
+    if (error.code === "P0001") return { error: error.message };
     return { error: error.message };
   }
 

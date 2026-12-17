@@ -74,10 +74,23 @@ tutor nothing, because earnings only ever come from logbook entries, and an entr
 only be written for a lesson that has already ended.
 
 For running out of hours, the remaining balance is shown everywhere the student and
-admin look. At the moment this is a warning number, not a hard limit: the app does not
-yet stop new lessons from being scheduled once the hours are used up, so the balance can
-go negative. I chose to keep this informational for a one-day build and list the hard
-limit under "What I'd build next", rather than claim a limit that is not really there.
+admin look, and it is also enforced. A lesson cannot be scheduled if it would commit
+more hours than a paid student has left. The tutor is told which student is short and
+by how much, and that student has to buy more hours before the lesson can be booked.
+
+The check counts every lesson that is still `scheduled` and ends after the student paid,
+including lessons in the future, not only lessons that have already ended. Counting only
+past lessons would let a tutor schedule a year of lessons in one sitting and discover
+the shortfall one lesson at a time, which is exactly the problem this prevents.
+
+A group class is limited by its smallest remaining package. A lesson is one event for
+everybody in the class, so it cannot run for some students and not others. The
+alternative was to let the class continue and allow the short student's balance to go
+negative, which means teaching that nobody has paid for. Blocking is the safer default:
+it fails loudly, at the moment someone can still do something about it.
+
+This runs as a database trigger on `lessons`, not as a check inside the server action,
+so it holds for any caller: the screen, the API, or SQL.
 
 ### 4. What happens when the admin finds a problem in a submitted logbook
 
@@ -204,10 +217,11 @@ problems described in "How the business works".
 
 ## Part 4 — What I would build next
 
-- **A low-hours warning and a top-up flow.** Warn the student and admin when hours are
-  running low, let a student buy more hours instead of being locked out, and stop new
-  lessons from being scheduled past a zero balance so the number can never go negative.
-  This is the one area where the current build warns rather than enforces.
+- **A low-hours warning and a top-up flow.** Scheduling past a student's balance is now
+  blocked, but the block is the first warning anyone gets. The next step is to warn the
+  student and the admin while the hours are merely running low, and to let a student buy
+  more hours for a class they are already in, so a class is never held up waiting for
+  someone to top up.
 - **An audit trail for payments.** Since a payment can be undone, it would be safer to
   record each undo as well. Today the app records who paid and when, but not the reversal.
 - **A note on a rejected logbook,** so the tutor can see why it was sent back, not just
@@ -219,7 +233,5 @@ problems described in "How the business works".
 
 These are honest trade-offs for a one-day build:
 
-- `hours_remaining` can show a negative number (see decision 3 and Part 4). It is
-  displayed, but not yet enforced as a hard limit.
 - Payments are simulated. There is no real gateway, confirmation, or refund.
 - There is no sign-up flow, by design. Accounts are seeded, as the brief requires.
