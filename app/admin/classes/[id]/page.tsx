@@ -1,11 +1,13 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { io } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { Card, CardTitle } from "@/components/ui/Card";
 import { StatusBadge } from "@/components/StatusBadge";
 import { ClassForm } from "@/components/admin/ClassForm";
 import { updateClass } from "../actions";
 import { formatIDR, formatDateTimeWIB, formatHours, formatMonth } from "@/lib/format";
+import { lessonDisplayStatus } from "@/lib/lessons";
 
 type Balance = {
   enrollment_id: string;
@@ -49,6 +51,11 @@ export default async function ClassDetailPage({
 
   const balances = (enrollRes.data ?? []) as Balance[];
   const lessons = (lessonsRes.data ?? []) as { id: string; starts_at: string; ends_at: string; status: string }[];
+
+  // "Completed" is derived from the clock (see lib/lessons.ts).
+  await io();
+  // eslint-disable-next-line react-hooks/purity
+  const now = Date.now();
   const logbooks = (logbooksRes.data ?? []) as { id: string; month: string; status: string }[];
   const nameOf = new Map(((profilesRes.data ?? []) as { id: string; full_name: string }[]).map((p) => [p.id, p.full_name]));
 
@@ -145,7 +152,7 @@ export default async function ClassDetailPage({
                       <td className="py-2 text-muted">{formatDateTimeWIB(l.ends_at)}</td>
                       <td className="py-2 text-muted">{formatHours(hours)}</td>
                       <td className="py-2">
-                        <StatusBadge status={l.status} />
+                        <StatusBadge status={lessonDisplayStatus(l.status, l.ends_at, now)} />
                       </td>
                     </tr>
                   );

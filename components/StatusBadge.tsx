@@ -9,6 +9,8 @@ const map: Record<string, [Variant, string]> = {
   submitted: ["warning", "Submitted"],
   draft: ["neutral", "Draft"],
   scheduled: ["neutral", "Scheduled"],
+  // Derived, not stored: a 'scheduled' lesson whose end time has passed.
+  completed: ["success", "Completed"],
   cancelled: ["destructive", "Cancelled"],
   active: ["success", "Active"],
 };

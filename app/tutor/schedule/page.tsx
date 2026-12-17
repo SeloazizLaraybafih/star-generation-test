@@ -1,9 +1,11 @@
+import { io } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { Card, CardTitle } from "@/components/ui/Card";
 import { StatusBadge } from "@/components/StatusBadge";
 import { ScheduleLessonForm } from "@/components/tutor/ScheduleLessonForm";
 import { cancelLesson } from "./actions";
 import { formatDateTimeWIB, formatHours } from "@/lib/format";
+import { lessonDisplayStatus } from "@/lib/lessons";
 
 type Lesson = { id: string; class_id: string; starts_at: string; ends_at: string; status: string };
 
@@ -17,6 +19,12 @@ export default async function TutorSchedulePage() {
   const classes = (classesRes.data ?? []) as { id: string; name: string }[];
   const lessons = (lessonsRes.data ?? []) as Lesson[];
   const className = new Map(classes.map((c) => [c.id, c.name]));
+
+  // Marks which lessons are still in the future, so it must be read per request
+  // rather than captured into a prerendered shell. See the note in the tutor
+  // overview page.
+  await io();
+  // eslint-disable-next-line react-hooks/purity
   const now = Date.now();
 
   return (
@@ -59,7 +67,7 @@ export default async function TutorSchedulePage() {
                       <td className="py-2 text-muted">{formatDateTimeWIB(l.ends_at)}</td>
                       <td className="py-2 text-muted">{formatHours(hours)}</td>
                       <td className="py-2">
-                        <StatusBadge status={l.status} />
+                        <StatusBadge status={lessonDisplayStatus(l.status, l.ends_at, now)} />
                       </td>
                       <td className="py-2 text-right">
                         {l.status === "scheduled" && isUpcoming && (
