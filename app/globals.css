@@ -1,26 +1,28 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+/*
+  Star Generation brand theme.
+  Defined as Tailwind v4 theme tokens, so each color becomes a utility
+  (e.g. bg-navy, text-gold, border-cloud) and radius-card becomes rounded-card.
+*/
+@theme {
+  /* Colors */
+  --color-navy: #2f3f5f;        /* primary text, sidebar, primary buttons */
+  --color-gold: #f1c019;        /* accent, highlights, active states */
+  --color-surface: #fafdff;     /* cards and page background */
+  --color-cloud: #e0e2e7;       /* borders */
+  --color-muted: #6e7585;       /* muted text */
+  --color-success: #0ab848;     /* Paid, Approved */
+  --color-destructive: #ff2819; /* destructive */
+
+  /* Type & shape */
+  --font-sans: var(--font-dm-sans), ui-sans-serif, system-ui, sans-serif;
+  --radius-card: 6px;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
-}
-
+/* Base page styling */
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background-color: var(--color-surface);
+  color: var(--color-navy);
+  font-family: var(--font-sans);
 }
