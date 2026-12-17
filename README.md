@@ -12,7 +12,8 @@ pay, and follow their progress. Built as a shippable feature, not a prototype.
 
 Most business rules are enforced in the **database** (constraints, triggers, RLS,
 and SQL functions), so they hold even if the API is called directly. See
-[ARCHITECTURE.md](ARCHITECTURE.md) for details.
+[ARCHITECTURE.md](ARCHITECTURE.md) for how it fits together and
+[DECISIONS.md](DECISIONS.md) for the choices behind it.
 
 ## Prerequisites
 
@@ -30,8 +31,8 @@ npm install
 #    This also applies the migrations in supabase/migrations and the seed data.
 supabase start
 
-# 3. Create your local env file, then paste in the keys that `supabase start`
-#    printed (or run `supabase status` to see them again).
+# 3. Create your local env file, then paste in the anon key that `supabase start`
+#    printed (or run `supabase status` to see it again). The URL is already set.
 cp .env.example .env.local
 
 # 4. Run the app
@@ -61,15 +62,42 @@ There is no sign-up flow. Use these seeded accounts — **all share the password
 Seeded data also includes one class — **Beginner Mathematics — Group A**
 (student rate Rp150,000/hr, tutor rate Rp100,000/hr, capacity 2, taught by Tutor One).
 
+## Take a tour (the full story end to end)
+
+The quickest way to see everything work, using the seeded accounts:
+
+1. **Student** (`student1`) — open **My classes**, enroll in *Beginner Mathematics — Group A*
+   with an hour package, then **pay the invoice**. The class unlocks.
+2. **Tutor** (`tutor1`) — go to **Schedule** and add a lesson (times are in WIB; a tutor's
+   lessons can't overlap). To try the logbook straight away, set the lesson for earlier
+   today so it already counts as *ended*. Then open **Logbooks**, create this month's
+   logbook, add an entry for the lesson, and **submit** it.
+3. **Admin** (`admin`) — open **Logbooks**, **preview the tutor's earnings**, then
+   **approve & pay**. Check the overview for unpaid invoices and collected revenue.
+4. **Back as the tutor** — see the lesson in **Earnings**. **Back as the student** — the
+   approved logbook and remaining hours now show on the class page.
+
 ## Project structure
 
 ```
-app/                  Next.js routes (login, /admin, /tutor, /student)
-components/            Shared UI (Button, Card, Badge, DashboardShell, LoginForm)
-lib/                  supabase/ clients, auth helpers, types
+app/
+  login/              Sign-in (server action + client form)
+  admin/              Overview, classes, invoices, logbooks (+ approval & earnings preview)
+  tutor/              Overview, schedule, logbooks, earnings
+  student/            Overview, classes, invoices
+components/
+  ui/                 Reusable pieces (Button, Card, Badge, StatCard)
+  admin|tutor|student/ Feature-specific forms
+  DashboardShell, StatusBadge, LoginForm
+lib/
+  supabase/           Browser + server clients, session refresh
+  auth.ts             Role guards (requireRole, etc.)
+  format.ts           Rupiah + WIB date formatting
+  types.ts, cn.ts
 proxy.ts              Session refresh + route guard (Next 16's renamed middleware)
+app/globals.css       Brand theme as Tailwind v4 tokens
 supabase/
-  migrations/         Schema, functions/triggers/views, RLS policies
+  migrations/         Schema, functions/triggers/views, RLS policies, RPCs
   seed.sql            Seeded users, profiles, and class
 ```
 
