@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { Card, CardTitle } from "@/components/ui/Card";
@@ -9,6 +10,8 @@ import { formatIDR, formatHours } from "@/lib/format";
 type Catalog = {
   id: string;
   name: string;
+  description: string | null;
+  image_url: string | null;
   seats_left: number;
   student_rate: number | null;
   already_enrolled: boolean;
@@ -97,20 +100,41 @@ export default async function StudentClassesPage() {
             {available.map((c) => (
               <div
                 key={c.id}
-                className="flex flex-wrap items-center justify-between gap-3 rounded-card border border-cloud p-4"
+                className="flex flex-col gap-4 rounded-card border border-cloud p-4 transition-colors hover:border-muted/40 sm:flex-row"
               >
-                <div>
-                  <p className="font-medium text-navy">{c.name}</p>
-                  <p className="text-sm text-muted">
-                    {c.student_rate !== null ? `${formatIDR(c.student_rate)} / hour` : ""} ·{" "}
-                    {c.seats_left} seat{c.seats_left === 1 ? "" : "s"} left
-                  </p>
-                </div>
-                {c.seats_left > 0 ? (
-                  <EnrollForm classId={c.id} />
+                {c.image_url ? (
+                  <div className="relative h-32 w-full shrink-0 overflow-hidden rounded-card sm:h-24 sm:w-40">
+                    <Image
+                      src={c.image_url}
+                      alt=""
+                      fill
+                      sizes="160px"
+                      className="object-cover"
+                    />
+                  </div>
                 ) : (
-                  <span className="text-sm text-muted">Full</span>
+                  <div className="flex h-32 w-full shrink-0 items-center justify-center rounded-card bg-navy/5 text-2xl sm:h-24 sm:w-40">
+                    <span aria-hidden>★</span>
+                  </div>
                 )}
+
+                <div className="flex min-w-0 flex-1 flex-wrap items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="font-semibold text-navy">{c.name}</p>
+                    {c.description && (
+                      <p className="mt-0.5 max-w-prose text-sm text-muted">{c.description}</p>
+                    )}
+                    <p className="mt-1 text-sm text-muted">
+                      {c.student_rate !== null ? `${formatIDR(c.student_rate)} / hour` : ""} ·{" "}
+                      {c.seats_left} seat{c.seats_left === 1 ? "" : "s"} left
+                    </p>
+                  </div>
+                  {c.seats_left > 0 ? (
+                    <EnrollForm classId={c.id} />
+                  ) : (
+                    <span className="text-sm text-muted">Full</span>
+                  )}
+                </div>
               </div>
             ))}
           </div>
